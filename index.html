@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Back to School - Wheel of Questions</title>
+    <style>
+        /* Основные стили - можно изменить цвета и шрифты */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            /* Фоновое изображение - измените путь при необходимости */
+            background-image: url('images/background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Затемнение фона для лучшей читаемости */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Стили колеса */
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 30px;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Кнопка вращения */
+        .spin-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 5px solid white;
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+
+        .spin-button:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .spin-button:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        .spin-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Указатель */
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff4757;
+            z-index: 5;
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));
+        }
+
+        /* ============================================ */
+        /* ИСПРАВЛЕНО: Карточка теперь по центру экрана */
+        /* ============================================ */
+        /* Затемнение фона при показе карточки */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 99;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Карточка с вопросом - по центру экрана */
+        .question-card {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            animation: slideIn 0.5s ease;
+        }
+
+        .question-card.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -40%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .question-number {
+            font-size: 1.5em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 1.8em;
+            color: #333;
+            line-height: 1.4;
+            margin-bottom: 25px;
+        }
+
+        .next-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .next-button:hover {
+            transform: scale(1.05);
+        }
+
+        .next-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Счетчик вопросов */
+        .counter {
+            color: white;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Адаптивность для мобильных устройств */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .spin-button {
+                width: 80px;
+                height: 80px;
+                font-size: 1em;
+            }
+
+            .question-text {
+                font-size: 1.4em;
+            }
+
+            .question-card {
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .spin-button {
+                width: 70px;
+                height: 70px;
+                font-size: 0.9em;
+            }
+
+            .question-text {
+                font-size: 1.2em;
+            }
+
+            .question-number {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎡 Back to School - Wheel of Questions</h1>
+        
+        <!-- Счетчик оставшихся вопросов -->
+        <div class="counter">Questions remaining: <span id="questionsLeft">16</span></div>
+        
+        <!-- Контейнер колеса -->
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="wheel" width="500" height="500"></canvas>
+            <button class="spin-button" id="spinButton">SPIN</button>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- ИСПРАВЛЕНО: Карточка вынесена из container   -->
+    <!-- и теперь позиционируется по центру экрана    -->
+    <!-- ============================================ -->
+    <!-- Затемнение фона -->
+    <div class="overlay" id="overlay"></div>
+    
+    <!-- Карточка с вопросом -->
+    <div class="question-card" id="questionCard">
+        <div class="question-number" id="questionNumber"></div>
+        <div class="question-text" id="questionText"></div>
+        <button class="next-button" id="nextButton">Next Question</button>
+    </div>
+
+    <script>
+        // ============================================
+        // ВОПРОСЫ ДЛЯ ИГРЫ - можно изменить здесь
+        // ============================================
+        const questions = [
+            "What was the most exciting thing you did during the summer?",
+            "Did you travel anywhere new or interesting during the break?",
+            "Did you try any new activities or hobbies over the summer?",
+            "Did you make any new friends during the summer?",
+            "Did you read any good books or watch any interesting movies during the break?",
+            "Did you learn anything new or acquire any new skills while on vacation?",
+            "Did you participate in any sports or physical activities this summer?",
+            "Did you attend any special events or festivals during the break?",
+            "Are you excited to be back in school and see your classmates again after the break?",
+            "Did you set any goals for yourself to achieve over the summer?",
+            "How did you spend your free time during the holidays?",
+            "Is there anything you are proud of or want to share about your summer?",
+            "Did you visit any interesting museums, exhibitions or attractions?",
+            "Did you have a favorite summer song?",
+            "What are you looking forward to this school year?",
+            "Do you have your favourite summer photo? Describe it."
+        ];
+
+        // ============================================
+        // ЦВЕТА СЕКТОРОВ КОЛЕСА - можно изменить
+        // ============================================
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
+            '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+            '#F8B739', '#52B788', '#E63946', '#A8DADC',
+            '#F4A261', '#2A9D8F', '#E76F51', '#264653'
+        ];
+
+        // ============================================
+        // ПЕРЕМЕННЫЕ ИГРЫ
+        // ============================================
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinButton = document.getElementById('spinButton');
+        const questionCard = document.getElementById('questionCard');
+        const questionNumber = document.getElementById('questionNumber');
+        const questionText = document.getElementById('questionText');
+        const nextButton = document.getElementById('nextButton');
+        const questionsLeft = document.getElementById('questionsLeft');
+        const overlay = document.getElementById('overlay'); // Добавлено для затемнения
+
+        let currentRotation = 0;
+        let isSpinning = false;
+        let usedQuestions = []; // Массив использованных вопросов
+        let availableQuestions = [...Array(questions.length).keys()]; // Доступные вопросы (0-15)
+
+        // ============================================
+        // ФУНКЦИЯ ОТРИСОВКИ КОЛЕСА
+        // ============================================
+        function drawWheel(rotation) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10;
+            const sliceAngle = (2 * Math.PI) / questions.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Рисуем сектора
+            for (let i = 0; i < questions.length; i++) {
+                const startAngle = rotation + i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                // Рисуем сектор
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[i];
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Рисуем номер вопроса
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 24px Arial';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                ctx.shadowBlur = 4;
+                ctx.fillText(i + 1, radius * 0.7, 10);
+                ctx.restore();
+            }
+
+            // Рисуем центральный круг
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 60, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        // ============================================
+        // ФУНКЦИЯ ВРАЩЕНИЯ КОЛЕСА
+        // ============================================
+        function spinWheel() {
+            if (isSpinning || availableQuestions.length === 0) return;
+
+            isSpinning = true;
+            spinButton.disabled = true;
+            questionCard.classList.remove('show');
+            overlay.classList.remove('show'); // Скрываем затемнение
+
+            // Случайное количество оборотов (5-10)
+            const spins = Math.random() * 5 + 5;
+            // Случайный конечный угол
+            const finalRotation = spins * 2 * Math.PI + Math.random() * 2 * Math.PI;
+            
+            const startTime = Date.now();
+            const duration = 4000; // 4 секунды вращения
+            const startRotation = currentRotation;
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Easing функция для плавного замедления
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                
+                currentRotation = startRotation + finalRotation * easeOut;
+                drawWheel(currentRotation);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    // Определяем выпавший сектор
+                    const normalizedRotation = currentRotation % (2 * Math.PI);
+                    const sliceAngle = (2 * Math.PI) / questions.length;
+                    // Указатель находится сверху (270 градусов или -90 градусов)
+                    const pointerAngle = (2 * Math.PI - normalizedRotation + Math.PI * 1.5) % (2 * Math.PI);
+                    const selectedSector = Math.floor(pointerAngle / sliceAngle) % questions.length;
+                    
+                    showQuestion(selectedSector);
+                }
+            }
+
+            animate();
+        }
+
+        // ============================================
+        // ФУНКЦИЯ ПОКАЗА ВОПРОСА
+        // ============================================
+        function showQuestion(sectorNumber) {
+            // Проверяем, что вопрос еще не был использован
+            if (usedQuestions.includes(sectorNumber)) {
+                // Если вопрос уже использован, крутим снова
+                setTimeout(() => {
+                    isSpinning = false;
+                    spinButton.disabled = false;
+                    spinWheel();
+                }, 500);
+                return;
+            }
+
+            // Добавляем вопрос в использованные
+            usedQuestions.push(sectorNumber);
+            availableQuestions = availableQuestions.filter(q => q !== sectorNumber);
+            
+            // Обновляем счетчик
+            questionsLeft.textContent = availableQuestions.length;
+
+            // Показываем вопрос
+            questionNumber.textContent = `Question #${sectorNumber + 1}`;
+            questionText.textContent = questions[sectorNumber];
+            questionCard.classList.add('show');
+            overlay.classList.add('show'); // Показываем затемнение
+
+            // Проверяем, остались ли вопросы
+            if (availableQuestions.length === 0) {
+                nextButton.textContent = 'All Questions Used!';
+                nextButton.disabled = true;
+            } else {
+                nextButton.textContent = 'Next Question';
+                nextButton.disabled = false;
+            }
+
+            isSpinning = false;
+            spinButton.disabled = availableQuestions.length === 0;
+        }
+
+        // ============================================
+        // ОБРАБОТЧИКИ СОБЫТИЙ
+        // ============================================
+        spinButton.addEventListener('click', spinWheel);
+
+        nextButton.addEventListener('click', () => {
+            questionCard.classList.remove('show');
+            overlay.classList.remove('show'); // Скрываем затемнение
+            if (availableQuestions.length > 0) {
+                spinButton.disabled = false;
+            }
+        });
+
+        // ============================================
+        // ИНИЦИАЛИЗАЦИЯ ИГРЫ
+        // ============================================
+        drawWheel(currentRotation);
+    </script>
+</body>
+</html>
