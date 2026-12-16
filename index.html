@@ -187,6 +187,56 @@
             margin-bottom: 25px;
         }
 
+        /* ============================================ */
+        /* ДОБАВЛЕНО: Стили для таймера                 */
+        /* ============================================ */
+        .timer-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .timer-display {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .timer-display.warning {
+            color: #ff6b6b;
+            animation: pulse 0.5s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .timer-button {
+            background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            font-weight: bold;
+        }
+
+        .timer-button:hover {
+            transform: scale(1.05);
+        }
+
+        .timer-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
         .next-button {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -235,6 +285,10 @@
             .question-card {
                 padding: 25px;
             }
+
+            .timer-display {
+                font-size: 2.5em;
+            }
         }
 
         @media (max-width: 480px) {
@@ -254,6 +308,10 @@
 
             .question-number {
                 font-size: 1.2em;
+            }
+
+            .timer-display {
+                font-size: 2em;
             }
         }
     </style>
@@ -284,6 +342,15 @@
     <div class="question-card" id="questionCard">
         <div class="question-number" id="questionNumber"></div>
         <div class="question-text" id="questionText"></div>
+        
+        <!-- ============================================ -->
+        <!-- ДОБАВЛЕНО: Контейнер для таймера             -->
+        <!-- ============================================ -->
+        <div class="timer-container">
+            <div class="timer-display" id="timerDisplay">60</div>
+            <button class="timer-button" id="timerButton">Set the timer</button>
+        </div>
+        
         <button class="next-button" id="nextButton">Next Question</button>
     </div>
 
@@ -331,7 +398,15 @@
         const questionText = document.getElementById('questionText');
         const nextButton = document.getElementById('nextButton');
         const questionsLeft = document.getElementById('questionsLeft');
-        const overlay = document.getElementById('overlay'); // Добавлено для затемнения
+        const overlay = document.getElementById('overlay');
+        
+        // ============================================
+        // ДОБАВЛЕНО: Переменные для таймера
+        // ============================================
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerButton = document.getElementById('timerButton');
+        let timerInterval = null;
+        let timeLeft = 60;
 
         let currentRotation = 0;
         let isSpinning = false;
@@ -463,6 +538,11 @@
             questionCard.classList.add('show');
             overlay.classList.add('show'); // Показываем затемнение
 
+            // ============================================
+            // ДОБАВЛЕНО: Сброс таймера при показе вопроса
+            // ============================================
+            resetTimer();
+
             // Проверяем, остались ли вопросы
             if (availableQuestions.length === 0) {
                 nextButton.textContent = 'All Questions Used!';
@@ -477,17 +557,73 @@
         }
 
         // ============================================
+        // ДОБАВЛЕНО: Функции для работы с таймером
+        // ============================================
+        function resetTimer() {
+            // Очищаем предыдущий интервал если есть
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            // Сбрасываем таймер
+            timeLeft = 60;
+            timerDisplay.textContent = timeLeft;
+            timerDisplay.classList.remove('warning');
+            timerButton.disabled = false;
+            timerButton.textContent = 'Set the timer';
+        }
+
+        function startTimer() {
+            // Блокируем кнопку таймера
+            timerButton.disabled = true;
+            timerButton.textContent = 'Timer is running...';
+
+            // Запускаем обратный отсчет
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+
+                // Предупреждение когда осталось 10 секунд
+                if (timeLeft <= 10) {
+                    timerDisplay.classList.add('warning');
+                }
+
+                // Когда время истекло
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    closeQuestionCard();
+                }
+            }, 1000);
+        }
+
+        function closeQuestionCard() {
+            // Закрываем карточку
+            questionCard.classList.remove('show');
+            overlay.classList.remove('show');
+            
+            // Сбрасываем таймер
+            resetTimer();
+            
+            // Активируем кнопку вращения если есть вопросы
+            if (availableQuestions.length > 0) {
+                spinButton.disabled = false;
+            }
+        }
+
+        // ============================================
         // ОБРАБОТЧИКИ СОБЫТИЙ
         // ============================================
         spinButton.addEventListener('click', spinWheel);
 
         nextButton.addEventListener('click', () => {
-            questionCard.classList.remove('show');
-            overlay.classList.remove('show'); // Скрываем затемнение
-            if (availableQuestions.length > 0) {
-                spinButton.disabled = false;
-            }
+            closeQuestionCard();
         });
+
+        // ============================================
+        // ДОБАВЛЕНО: Обработчик для кнопки таймера
+        // ============================================
+        timerButton.addEventListener('click', startTimer);
 
         // ============================================
         // ИНИЦИАЛИЗАЦИЯ ИГРЫ
